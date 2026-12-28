@@ -1,0 +1,77 @@
+{
+  "title": "快速体验 · 双轨演示",
+  "video_style": {
+    "primary": "warm-journal",
+    "resolution": "1920x1080",
+    "fps": 30
+  },
+  "audio": "demo/silence.wav",
+  "subtitles": "demo/captions.srt",
+  "duration": 8,
+  "scenes": [
+    {
+      "id": "S01",
+      "start": 0,
+      "end": 2,
+      "style": "warm-journal",
+      "roll": "B-Roll",
+      "mode": "balanced-explainer",
+      "data": {
+        "action": "C13",
+        "title": "从一个问题开始",
+        "title_at": 0,
+        "speech_at": 0,
+        "action_at": 0,
+        "speed": 0.85
+      }
+    },
+    {
+      "id": "S02",
+      "start": 2,
+      "end": 4,
+      "style": "warm-journal",
+      "roll": "B-Roll",
+      "mode": "balanced-explainer",
+      "data": {
+        "action": "C05",
+        "title": "圈出关键线索",
+        "title_at": 0,
+        "speech_at": 0,
+        "action_at": 0,
+        "speed": 0.85
+      }
+    },
+    {
+      "id": "S03",
+      "start": 4,
+      "end": 6,
+      "style": "apple-workbench",
+      "roll": "B-Roll",
+      "mode": "balanced-explainer",
+      "data": {
+        "action": "C06",
+        "title": "聚焦工具界面",
+        "title_at": 0,
+        "speech_at": 0,
+        "action_at": 0,
+        "speed": 0.85
+      }
+    },
+    {
+      "id": "S04",
+      "start": 6,
+      "end": 8,
+      "style": "apple-workbench",
+      "roll": "B-Roll",
+      "mode": "balanced-explainer",
+      "data": {
+        "action": "C16",
+        "title": "把答案讲清楚",
+        "title_at": 0,
+        "speech_at": 0,
+        "action_at": 0,
+        "speed": 0.85
+      }
+    }
+  ]
+}

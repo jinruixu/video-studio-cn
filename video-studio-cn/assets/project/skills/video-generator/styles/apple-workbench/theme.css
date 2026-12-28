@@ -1,0 +1,17 @@
+.ms-apple-workbench{background:#EDF1F6;color:#182534}
+.ms-stage .action{position:absolute;width:800px;height:400px;left:560px;top:320px;font:700 68px "Microsoft YaHei",sans-serif}
+.ms-stage [hidden]{display:none!important}
+.action .prop,.action .aux,.action .piece,.action svg{position:absolute;inset:0}
+.action .prop,.action .aux,.action .piece{display:grid;place-items:center;background:#fff;border-radius:28px;box-shadow:0 25px 38px #20305024;text-align:center}
+.action .aux{background:#216663;color:white}
+.action .piece{inset:140px auto auto 310px;width:180px;height:120px;background:#216663;color:white;font-size:34px}
+.action img{position:absolute;width:100%;height:100%;object-fit:contain}
+.action span{position:relative}
+.action .spot{z-index:2}
+.ms-apple-workbench .action:has(img){scale:1.5}
+.ms-warm-journal.modern{background:#EFE6D5 radial-gradient(#231B1617 1.6px,transparent 2px) 0 0/30px 30px;color:#231B16}
+.modern .prop{background-color:#FFFDF9}
+.modern .warm-card{background:#FBF7EF;color:#182534}
+.modern .warm-marker{background:#F7CA48}
+.ms-apple-workbench .warm-card{background:white;color:#182534}
+.ms-stage #caption{z-index:10}

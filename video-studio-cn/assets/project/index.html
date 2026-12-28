@@ -1,0 +1,57 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>多风格视频预览</title>
+<link rel="stylesheet" href="skills/video-generator/styles/warm-journal/theme.css"><link rel="stylesheet" href="skills/video-generator/styles/bento-grid/theme.css"><link rel="stylesheet" href="skills/video-generator/styles/paper-collage/theme.css"><link rel="stylesheet" href="skills/video-generator/styles/ink-wash/theme.css">
+<style>*{box-sizing:border-box}html,body{margin:0;background:#222;color:white;font-family:sans-serif}#viewport{position:relative;width:100vw;height:56.25vw;max-height:calc(100vh - 70px);overflow:hidden}#stage{position:absolute;width:1920px;height:1080px;overflow:hidden;transform-origin:top left}#caption{position:absolute;left:180px;right:180px;bottom:40px;text-align:center;font:700 46px/1.3 sans-serif;color:white;text-shadow:0 3px 8px #000,0 0 8px #000}.controls{padding:10px}input{width:45vw}body.render #viewport{width:1920px;height:1080px;max-height:none}body.render #preview-hud.controls{display:none}</style><link rel="stylesheet" href="skills/video-generator/styles/apple-workbench/theme.css">
+<style>
+.preview-mode{height:100vh;display:grid;place-content:center;background:#14181f}
+.preview-mode #viewport{margin:auto;max-height:none}
+#preview-hud{background:#222b38;border-radius:12px;display:flex;align-items:center;gap:12px;font:14px sans-serif}
+button,input{accent-color:#f7ca48}button{padding:8px 14px;border:0;border-radius:8px;cursor:pointer}
+#review-drawer{position:fixed;right:12px;top:12px;padding:18px;background:#202733;color:white;z-index:30;border-radius:16px;max-height:75vh;overflow:auto}
+#review-drawer button{display:block;margin:8px;max-width:330px;overflow-wrap:anywhere}
+body.render #review-drawer{display:none}
+</style></head><body>
+<div id="viewport"><div id="stage"></div></div><div id="preview-hud" class="controls"><button id="play">播放 / 暂停</button> <input id="scrub" type="range" min="0" step="0.01" value="0"> <span id="clock"></span><span id="status"> 加载中</span><button id="notes">批注</button></div><aside id="review-drawer" hidden><button id="close">收起</button><input style="width:240px" id="note" placeholder="记录当前时间点的修改意见"><button id="save">添加批注</button><div id="list"></div></aside><audio id="audio" preload="auto"></audio>
+<script src="skills/video-generator/multistyle.js"></script><script src="skills/video-generator/styles/warm-journal/scene-templates.js"></script><script src="skills/video-generator/styles/bento-grid/scene-templates.js"></script><script src="skills/video-generator/styles/paper-collage/scene-templates.js"></script><script src="skills/video-generator/styles/ink-wash/scene-templates.js"></script>
+<script src="skills/video-generator/styles/apple-workbench/scene-templates.js"></script>
+<script src="skills/video-generator/lib/motion-helpers.js"></script><script src="skills/video-generator/lib/motion-components.js"></script><script src="skills/video-generator/lib/motion-actions.js"></script>
+<script>
+let action,work,rev=0;
+function timeMap(items,duration){
+ const n=Math.ceil(duration*1000)+1;
+ const indices=new Int32Array(n).fill(-1);
+ items.forEach((item,i)=>indices.fill(i,Math.ceil(item.start*1000),Math.ceil(item.end*1000)));
+ return t=>indices[Math.floor(t*1000+1e-7)]??-1
+}
+let sceneAt,captionAt;
+
+const params=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+document.body.classList.toggle('preview-mode',!params.has('render'));
+const drawer=$('review-drawer');
+$('notes').onclick=()=>drawer.hidden=false;$('close').onclick=()=>drawer.hidden=true;
+function comments(){
+ const key='review:'+location.pathname+':'+episode.title, notes=JSON.parse(localStorage.getItem(key)||'[]');
+ const show=()=>{$('list').replaceChildren();notes.forEach(([time,txt])=>{let btn=document.createElement('button');btn.textContent=time.toFixed(2)+'s · '+txt;btn.onclick=()=>{audio.pause();audio.currentTime=time;window.__seekAsync(time)};$('list').append(btn)})};
+ $('save').onclick=()=>{if(!$('note').value.trim())return;notes.push([audio.currentTime,'v'+(params.get('v')||1)+' · '+$('note').value]);localStorage.setItem(key,JSON.stringify(notes));$('note').value='';show()};show()
+}
+window.__seekAsync=async t=>{
+ window.__seek(t);let version=rev;
+ await Promise.all([work,document.fonts.ready,...Array.from(stage.querySelectorAll('img[src]'),e=>e.decode()),...Array.from(stage.querySelectorAll('video'),async v=>{
+ if(v.readyState<1)await new Promise((ok,bad)=>{v.onloadedmetadata=ok;v.onerror=bad});
+ let target=Math.min(v.duration-.001,Math.max(0,t-episode.scenes[last].start));
+ if(Math.abs(v.currentTime-target)>.0001||v.readyState<2)await new Promise((ok,bad)=>{v.onseeked=ok;v.onerror=bad;v.currentTime=target})
+ })]);await new Promise(requestAnimationFrame);if(rev!==version)throw Error('superseded seek');return true
+};
+
+const stage=document.getElementById('stage'), audio=document.getElementById('audio'), scrub=document.getElementById('scrub');let episode, subtitles=[], last=-1, caption;
+function parseSrt(s){return s.replace(/\r/g,'').trim().split(/\n\s*\n/).map(b=>{let a=b.split('\n'), i=a.findIndex(x=>x.includes('-->'));if(i<0)return null;let ts=a[i].match(/(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)/);if(!ts)return null;let sec=(j)=>+ts[j]*3600 + +ts[j+1]*60 + +ts[j+2] + +('0.'+ts[j+3]);return {start:sec(1),end:sec(5),text:a.slice(i+1).join(' ')}}).filter(Boolean)}
+function scale(){let n=document.body.classList.contains('render')?1:Math.min(innerWidth/1920,(innerHeight-70)/1080);stage.style.transform=`scale(${n})`;document.getElementById('viewport').style.width=(1920*n)+'px';document.getElementById('viewport').style.height=(1080*n)+'px'}
+function sceneStyle(scene){const override=(episode.video_style.segment_overrides||[]).find(x=>x.segment===scene.segment);if(!override)return scene.style||episode.video_style.primary;if(override.mode==='multi-clip')return override.styles[scene.clip_index??0];return override.style}
+window.__seek=function(t){if(!episode)throw Error('项目尚未加载');t=Math.max(0,Math.min(episode.duration-.000001,Number(t)));let i=sceneAt(t);if(i<0)throw Error('时间轴有空缺');let scene=episode.scenes[i];if(i!==last){const d=scene.data||{};MultiStyle.mount(stage,sceneStyle(scene),d);stage.dataset.scene=scene.id||String(i);stage.classList.toggle('modern',!!episode.workflowVersion);action=null;if(d.action){stage.replaceChildren();action=MotionActions.mountAction(stage,{...d,duration:scene.end-scene.start})}
+if(d.video){const v=document.createElement('video');v.muted=true;v.preload='auto';v.src=d.video;v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain';stage.prepend(v)}
+caption=document.createElement('div');caption.id='caption';stage.append(caption);last=i}rev++;work=action?action(t-scene.start):MultiStyle.seek(stage,t-scene.start);if(work)work.catch(()=>{});caption.textContent=subtitles[captionAt(t)]?.text||'';scrub.value=t;document.getElementById('clock').textContent=t.toFixed(2)+' / '+episode.duration+' 秒'};
+(async()=>{try{episode=await (await fetch(params.has('demo')?'demo/episode.json':/^H0[123]$/.test(params.get('hook'))?'hook-demos/'+params.get('hook')+'/episode.json':'episode.json',{cache:'no-store'})).json();if(episode.events){const events=await (await fetch(episode.events)).json();for(let s of episode.scenes)if(events[s.id])s.data.events=events[s.id]}
+subtitles=parseSrt(await (await fetch(episode.subtitles)).text());window.__indexTimeline=()=>{sceneAt=timeMap(episode.scenes,episode.duration);captionAt=timeMap(subtitles,episode.duration);last=-1};window.__indexTimeline();audio.src=episode.mix||episode.audio;scrub.max=episode.duration;document.body.classList.toggle('render',new URLSearchParams(location.search).has('render'));scale();window.addEventListener('resize',scale);window.__seek(0);window.__episode=episode;window.__ready=true;if(!params.has('render'))comments();document.getElementById('status').textContent=' 已就绪';}catch(e){document.getElementById('status').textContent=' 错误：'+e.message}})();
+document.getElementById('play').onclick=()=>audio.paused?audio.play():audio.pause();if(!params.has('render')){
+function tick(){if(!audio.paused){window.__seek(audio.currentTime);let v=stage.querySelector('video');if(v?.readyState&&Math.abs(v.currentTime-(audio.currentTime-episode.scenes[last].start))>.04)v.currentTime=audio.currentTime-episode.scenes[last].start;requestAnimationFrame(tick)}}
+audio.onplay=tick;audio.onended=()=>window.__seek(episode.duration)}scrub.oninput=()=>{audio.currentTime=+scrub.value;window.__seekAsync(+scrub.value).catch(()=>{})};
+</script></body></html>
